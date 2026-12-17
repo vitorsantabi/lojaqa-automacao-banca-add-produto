@@ -1,0 +1,58 @@
+name: Playwright - Relatorios e Evidencias
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      SELLER_EMAIL: ${{ secrets.SELLER_EMAIL }}
+      SELLER_PASSWORD: ${{ secrets.SELLER_PASSWORD }}
+      CLIENT_EMAIL: ${{ secrets.CLIENT_EMAIL }}
+      CLIENT_PASSWORD: ${{ secrets.CLIENT_PASSWORD }}
+      LOJAQA_PANEL_URL: ${{ secrets.LOJAQA_PANEL_URL }}
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar navegador Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Limpar evidencias anteriores
+        run: rm -rf playwright-report test-results
+
+      - name: Executar suite completa E2E e API
+        run: npx playwright test
+
+      - name: Compactar relatorios e evidencias
+        if: always()
+        run: |
+          mkdir -p test-results
+          zip -r Equipe_Modulo10_Relatorios.zip playwright-report test-results
+
+      - name: Publicar pacote ZIP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Equipe_Modulo10_Relatorios
+          path: Equipe_Modulo10_Relatorios.zip
+          if-no-files-found: error
+          retention-days: 14
