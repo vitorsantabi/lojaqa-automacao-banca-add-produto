@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../fixtures/api.fixture';
 
 test('CT-EXT-API-01 - consultar CEP público no ViaCEP', async ({ request }) => {
   const resposta = await request.get('https://viacep.com.br/ws/01001000/json/');

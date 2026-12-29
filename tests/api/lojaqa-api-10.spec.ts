@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures/auth.fixture';
+import { test, expect } from '../../fixtures/api.fixture';
 import type { APIRequestContext } from '@playwright/test';
 
 type Produto = { _id: string; name: string; stock: number; price: number };
