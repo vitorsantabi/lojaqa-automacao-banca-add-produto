@@ -44,9 +44,7 @@ jobs:
 
       - name: Compactar relatorios e evidencias
         if: always()
-        run: |
-          mkdir -p test-results
-          zip -r Equipe_Modulo10_Relatorios.zip playwright-report test-results
+        run: python3 scripts/empacotar.py
 
       - name: Publicar pacote ZIP
         if: always()

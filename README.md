@@ -1,173 +1,60 @@
-# Banca de Testes E2E & API - LojaQA - Módulo 10
+# LojaQA · Módulo 10 — CRUD de produtos e limpeza dos dados
 
-**Turma:** FAP 2026, Prof. Alison Melo  
+FAP 2026 · Prof. Alison Melo
 
-**Data:** 17/11/2026
+A suíte usa Playwright e TypeScript para testar o painel do lojista e a API da LojaQA. São quatro testes de API e dois de interface. A [apresentação](presentation/) inclui [slides em PDF](presentation/apresentacao-slides.pdf), [versão editável](presentation/apresentacao-slides.pptx) e [roteiro](presentation/roteiro-fala.md).
 
-## Objetivo
+## Executar a suíte completa
 
-Demonstrar automação do módulo **Lojista: CRUD de Produtos & Teardown** sem fazer do login o foco da banca. O login é usado somente como preparação do ambiente via API, com fixture de trabalhador (uma autenticação por worker).
-
-## O que o projeto testa
-
-| ID | Cenário | Tipo | Resultado esperado |
-|---|---|---|---|
-| CT-E2E-10-01 | Cadastrar, editar e excluir clicando nos botões da interface | E2E (API validada) | POST 201; estoque 12 → 27; DELETE 200; produto desaparece |
-| CT-API-10-01 | Cadastrar, listar, editar e excluir | API | POST 201, GET 200, PUT 200, DELETE 200 |
-| CT-API-10-02 | Bloquear exclusão indevida: produto seed, ou cliente sem permissão quando não houver seed | API negativa | 403 e objeto JSON de erro |
-| CT-API-10-03 | Tentar cadastrar sem nome | API negativa | 400 e objeto JSON de erro |
-| CT-EXT-E2E-01 | Pesquisar Recife na Wikipédia | E2E externo | Página Recife e título correto |
-| CT-EXT-API-01 | Consultar CEP em ViaCEP | API externa | 200, JSON com CEP/localidade/UF |
-
-## Instalação
-
-Requisitos: Node.js 20+; Google Chrome/Chromium instalado pelo Playwright.
+Use Node.js 22, npm, Python 3.9 ou superior para o empacotamento e acesso à internet. Na raiz do projeto, instale as versões do arquivo de dependências e o Chromium.
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
 ```
 
-Copie `.env.example` para `.env` e configure `SELLER_EMAIL` e `SELLER_PASSWORD` com a conta *seller* de teste fornecida pelo professor. O exemplo usa a credencial pública de demonstração do arquivo Postman enviado pelo professor. Troque-a caso a turma utilize outra conta. Nunca publique credenciais privadas. **Nunca publique `.env` ou tokens em seu GitHub.**
+Por padrão, a suíte usa o [painel da turma](https://alisonmelo.github.io/tioalison-pe-t4-fap26/projetos-base/01-sistema-login/painel.html), a API em nuvem e as contas de demonstração dos arquivos Postman. Para usar outras contas de teste, configure localmente `SELLER_EMAIL`, `SELLER_PASSWORD`, `CLIENT_EMAIL` e `CLIENT_PASSWORD` em `.env`. Ao mudar de ambiente, ajuste `API_BASE_URL` e `LOJAQA_PANEL_URL` em conjunto. Confira se a interface usa a mesma API.
 
-## Comandos para a apresentação
-
-**Ao vivo 1 - E2E da LojaQA, com navegador:**
+Guarde os resultados que deseja preservar antes de executar a limpeza. Em um terminal Bash ou Zsh, rode os comandos abaixo a partir da raiz.
 
 ```bash
-npx playwright test tests/e2e/lojaqa-modulo-10.spec.ts --headed
+rm -rf playwright-report test-results
+npx playwright test
+python3 scripts/empacotar.py
 ```
 
-**Ao vivo 2 - API da LojaQA, com status e JSON no terminal:**
+Execute o último comando mesmo que algum caso falhe. O arquivo **Equipe_Modulo10_Relatorios.zip** reúne os relatórios e as evidências da execução. O script mantém os originais locais, torna os caminhos do JSON relativos à raiz do pacote e oculta senhas de teste, tokens JWT e valores de cookies nos traces. Revise o material antes de compartilhar, sobretudo se tiver usado contas próprias.
 
-```bash
-npx playwright test tests/api/lojaqa-api-10.spec.ts
-```
+## Consultar as evidências
 
-**Ao vivo 3 - desafios externos:**
+Extraia o ZIP e execute `npx playwright show-report playwright-report` no diretório que contém as duas pastas. Abra o caso desejado para consultar passos, anexos e timeline. Também é possível abrir um trace com `npx playwright show-trace caminho/para/trace.zip`.
 
-```bash
-npx playwright test tests/e2e/externo-e2e.spec.ts --headed
-npx playwright test tests/api/externo-api.spec.ts
-```
+| Caminho | Conteúdo |
+| --- | --- |
+| `playwright-report/index.html` | Relatório interativo com os anexos em `data/` e o visualizador em `trace/` |
+| `test-results/results.json` | Status, duração, erros e caminhos das evidências por teste |
+| `test-results/<caso>/` | Vídeo WebM, screenshot PNG e `trace.zip`, tanto no sucesso quanto na falha |
 
-**Relatório HTML, se necessário:**
+O terminal também lista os resultados. Os testes E2E gravam o site em uso. Nos testes de API, a [fixture de evidências](fixtures/api.fixture.ts) exibe no Chromium o método, o caminho e o status das requisições feitas pelo próprio teste. As asserções usam as respostas recebidas pelo `APIRequestContext`. Os detalhes estão no trace.
 
-```bash
-npx playwright show-report
-```
+## Casos de teste
 
-## Correção de erro 404 no login (v1.1)
+| Caso | Ação | Resultado esperado |
+| --- | --- | --- |
+| CT-E2E-10-01 | Cadastrar, editar e excluir pelo painel | POST 201, estoque de 12 para 27, DELETE 200 e ausência do item na tela e na API |
+| CT-API-10-01 | Criar, listar, editar e excluir pela API | POST 201, GET 200, PUT 200 com estoque 25, DELETE 200 e ausência na consulta final |
+| CT-API-10-02 | Tentar uma exclusão sem permissão | HTTP 403 com mensagem de erro em JSON |
+| CT-API-10-03 | Cadastrar sem nome | HTTP 400 com mensagem de erro em JSON |
+| CT-EXT-API-01 | Consultar o CEP 01001-000 no ViaCEP | HTTP 200 e endereço de São Paulo, SP |
+| CT-EXT-E2E-01 | Pesquisar Recife na Wikipédia | URL do artigo e título Recife |
 
-O Playwright resolve caminhos que começam com `/` a partir da **raiz do domínio**, ignorando o `/api` do `baseURL`.
-Por isso, a chamada antiga `api.post('/login')` enviava `POST https://api-qa-fap2026.onrender.com/login` (404).
+Os códigos 400 e 403 são resultados esperados dos casos negativos. O CT-API-10-02 procura os produtos protegidos indicados no contrato. Na ausência deles, cria um item temporário, tenta excluí-lo com o perfil de cliente, confere que ele permanece no catálogo e faz a limpeza como lojista. Essa alternativa valida a permissão do perfil. A proteção específica dos produtos oficiais só é verificada quando eles estão disponíveis.
 
-Nesta versão, `baseURL` termina com `/` e as chamadas usam caminhos **sem barra inicial**, por exemplo `api.post('login')`. O endereço final fica `https://api-qa-fap2026.onrender.com/api/login`.
+## Organização dos testes
 
-Se já configurou `.env`, confirme:
+- [Configuração](playwright.config.ts) com um worker, sem retentativas, três formatos de relatório e capturas sempre ligadas.
+- [Autenticação](fixtures/auth.fixture.ts) via API uma vez por worker. O login prepara a sessão do lojista.
+- [Page Object](pages/Modulo10Page.ts) para as interações com o painel. Os arquivos em [tests/e2e](tests/e2e/) e [tests/api](tests/api/) contêm as asserções e a limpeza de produtos temporários.
+- [Contrato OpenAPI e coleções Postman](reference/) e [projeto da turma](https://github.com/alisonmelo/tioalison-pe-t4-fap26).
 
-```env
-API_BASE_URL=https://api-qa-fap2026.onrender.com/api
-SELLER_EMAIL=lojista@system.com
-SELLER_PASSWORD=SellerPass123
-```
-
-Rode novamente:
-
-```powershell
-npx playwright test tests/api/lojaqa-api-10.spec.ts
-npx playwright test tests/e2e/lojaqa-modulo-10.spec.ts --headed
-```
-
-O erro 404 por rota incorreta está corrigido, mas isso **não comprova** que o servidor esteja online ou que os testes de negócio passem. Se aparecer 401, confirme as credenciais do lojista; se ocorrer timeout, confira conectividade e disponibilidade da API.
-
-## Correção do CT-API-10-02 e do CT-E2E-10-01 (v1.2)
-
-### Teste de segurança 403
-
-O catálogo da API pode não conter mais os produtos seed nomeados no contrato (`Teclado Mecânico Aurora`, `Mouse Óptico Atlas`, `Headset Nexo`).
-A versão anterior falhava em `toBeDefined()` antes de chamar DELETE.
-
-Na nova versão, a automação procura esses nomes na listagem do lojista e no catálogo público. Se algum deles existir, tenta sua exclusão e verifica `403`. **Se nenhum existir**, cria um produto temporário com a conta de lojista, faz autenticação de cliente e tenta excluí-lo com o token sem permissão. Espera `403`, confirma que o produto permanece e faz teardown autenticado como lojista. Esse caminho alternativo **não comprova a trava específica de seed**, mas comprova proteção de autorização para DELETE.
-
-O teste não tenta excluir produtos arbitrários do catálogo.
-
-### Teste E2E
-
-O HTML oficial do painel possui `#newProductButton`, `#productForm`, `#productName`, `#productCategory`, `#productPrice`, `#productStock` e `#productDescription`. O Page Object agora usa esses IDs e aguarda a visibilidade do formulário após o clique. Mensagens adicionais avisam sobre fechamento da aba, desconexão do navegador e erros JS.
-
-O erro `Target page, context or browser has been closed` **não comprova que o seletor esteja errado**; pode acontecer se a janela for fechada manualmente ou se o navegador encerrar inesperadamente. Ao executar com `--headed`, não feche a janela aberta pelo Playwright enquanto estiver preenchendo ou validando o produto. Se voltar a falhar, execute:
-
-```bash
-npx playwright test tests/e2e/lojaqa-modulo-10.spec.ts --headed --debug
-```
-
-Inspecione também o arquivo `trace.zip` indicado no terminal. Os testes não foram executados contra o servidor real nesta etapa de correção; os resultados em seu console continuam sendo a referência para aprovação da banca.
-
-## Arquitetura
-
-```
-lojaqa-automacao-banca/
-├── pages/Modulo10Page.ts
-├── fixtures/auth.fixture.ts
-├── tests/e2e/lojaqa-modulo-10.spec.ts
-├── tests/e2e/externo-e2e.spec.ts
-├── tests/api/lojaqa-api-10.spec.ts
-├── tests/api/externo-api.spec.ts
-├── presentation/apresentacao-slides.pdf
-├── presentation/apresentacao-slides.pptx
-├── presentation/roteiro-fala.md
-├── playwright.config.ts
-├── package.json
-└── README.md
-```
-
-## Boas práticas e cuidados
-
-- **POM:** os métodos da classe `Modulo10Page` apenas interagem com a página; as asserções (`expect`) ficam nos arquivos `.spec.ts`.
-- **Fixture:** a autenticação via `POST /login` prepara uma sessão seller; não é um caso de teste de login.
-- **Limpeza:** os produtos recebem nomes únicos; a automação tenta excluí-los no `finally`, inclusive em casos de falha.
-- **Segurança:** o teste 403 tenta um produto seed conhecido e, se não existir, utiliza um produto temporário criado pelo próprio teste para verificar acesso indevido. Não usa produtos de terceiros.
-- **Sem pausas arbitrárias:** Playwright aguarda seletores e asserções automaticamente.
-- **Separação:** testes de API validam endpoints, status, headers e JSON; testes E2E interagem com o navegador.
-- **Nuvem vs. local:** o frontend oficial `painel.js` aponta diretamente para a API em nuvem. Se configurar `API_BASE_URL` para localhost, o teste E2E ainda acessará a nuvem pela interface; não misture ambientes no mesmo cenário.
-- **Rate limit:** o login tem limite documentado de 5 tentativas por IP a cada 15 minutos. O projeto roda com 1 worker e autentica uma vez por worker; evite rodar muitos processos simultâneos.
-- **Erros externos:** Wikipédia e ViaCEP exigem internet e podem mudar interface, ficar indisponíveis ou ter limitações temporárias.
-
-## Fontes de validação
-
-1. Arquivo enviado `APILOJAQA.YAML`, contrato OpenAPI 3.0.3.
-2. Arquivo enviado `LojaQA.postman_collection.json` e ambientes Postman.
-3. Repositório oficial do professor: https://github.com/alisonmelo/tioalison-pe-t4-fap26
-4. Painel oficial: https://github.com/alisonmelo/tioalison-pe-t4-fap26/blob/main/projetos-base/01-sistema-login/painel.html
-5. Código oficial do painel: https://raw.githubusercontent.com/alisonmelo/tioalison-pe-t4-fap26/main/projetos-base/01-sistema-login/painel.js
-
-## Antes da banca
-
-- Instale dependências e navegador.
-- Execute os testes individualmente antes da apresentação.
-- Garanta que a rede esteja estável; Render pode iniciar lentamente.
-- Confira que nenhum produto temporário foi deixado na loja.
-- Grave prints reais após obter sucesso, se necessário; não apresente simulações como resultados medidos.
-- Atualize os nomes da equipe e o link de seu GitHub nos slides.
-
-**Importante:** esta entrega é uma base de automação construída a partir do contrato e do código frontend público; não foi possível executar os testes contra os serviços online neste ambiente de elaboração. Logo, os resultados são **esperados**, não execuções comprovadas.
-
-## Ajuste v4 — cadastro e exclusão clicando na interface
-
-O teste E2E `tests/e2e/lojaqa-modulo-10.spec.ts` agora **clica de fato** em
-**Cadastrar Produto**, **Editar** e **Excluir**, como nas capturas fornecidas.
-A API é usada só para verificar o resultado e para limpeza de emergência se houver falha.
-A exclusão normal **não** usa `request.delete`: ela acontece ao clicar no botão vermelho
-**Excluir** do card do produto criado pelo próprio teste.
-
-O painel indicado nas capturas mostra o botão **Excluir**, mas o código público
-anterior em `.../01-sistema-login/painel.html` possui uma versão sem esse botão.
-Se o teste informar que o botão não existe, configure no `.env` o endereço da versão
-correta em `LOJAQA_PANEL_URL`, aquela que você usou nas capturas.
-
-Para demonstrar em tela:
-
-```powershell
-npx playwright test tests/e2e/lojaqa-modulo-10.spec.ts --headed
-```
+Para a demonstração, use `npm run test:e2e`, `npm run test:api` ou `npm run test:externos`. Esses comandos executam subconjuntos da suíte e podem substituir os relatórios locais. Guarde o ZIP completo antes de usá-los.

@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { defineConfig } from '@playwright/test';
 
-const apiBaseUrl = `${(process.env.API_BASE_URL || 'https://api-qa-fap2026.onrender.com/api').replace(/\\/+$/, '')}/`;
+const apiBaseUrl = `${(process.env.API_BASE_URL || 'https://api-qa-fap2026.onrender.com/api').replace(/\/+$/, '')}/`;
 
 export default defineConfig({
   testDir: './tests',
